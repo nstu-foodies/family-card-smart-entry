@@ -1,1 +1,254 @@
 
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Card Smart Entry</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f6f2;font-family:Arial,sans-serif;color:#24372c}
+header{background:#087b48;color:white;padding:22px 16px}
+header h2{margin:0;font-size:23px}
+header p{margin:7px 0 0;font-size:13px}
+main{max-width:680px;margin:20px auto;padding:0 13px}
+.card{background:white;padding:18px;border-radius:14px;margin-bottom:16px;box-shadow:0 2px 10px #0000000c}
+h3{margin:0 0 15px;color:#087b48}
+label{display:block;font-size:14px;font-weight:bold;margin:13px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #cbd8ce;border-radius:8px;font-size:15px;background:white}
+textarea{min-height:120px;resize:vertical}
+button{border:0;border-radius:9px;padding:13px 15px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:#087b48;color:white;width:100%;margin-top:12px}
+.secondary{background:#e5f3e9;color:#087b48}
+#preview{width:100%;max-height:300px;object-fit:contain;display:none;margin-top:12px;border-radius:8px}
+#status{font-size:13px;color:#087b48;margin-top:12px;line-height:1.6}
+.warning{background:#fff4dc;padding:12px;border-radius:8px;font-size:13px;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+small{color:#68766d}
+</style>
+</head>
+<body>
+
+<header>
+<h2>📋 Family Card Smart Entry</h2>
+<p>Document Scanner & Smart Data Entry</p>
+</header>
+
+<main>
+
+<div class="card">
+<h3>১. ডকুমেন্ট নির্বাচন</h3>
+
+<label>ডকুমেন্টের ধরন</label>
+<select id="doctype">
+<option value="nid">জাতীয় পরিচয়পত্র (NID)</option>
+<option value="birth">জন্মনিবন্ধন সনদ</option>
+</select>
+
+<label>ডকুমেন্টের ছবি নির্বাচন করুন</label>
+<input type="file" id="photo" accept="image/*" capture="environment">
+
+<img id="preview" alt="Document preview">
+
+<button class="primary" id="scan">🔍 ছবি স্ক্যান করে তথ্য পড়ুন</button>
+<div id="status">প্রথমে ডকুমেন্টের ছবি নির্বাচন করুন।</div>
+</div>
+
+<div class="card">
+<h3>২. শনাক্ত করা তথ্য যাচাই ও সংশোধন</h3>
+
+<label>নাম (বাংলা)</label>
+<input id="bn" type="text" placeholder="বাংলা নাম">
+
+<label>নাম (ইংরেজি)</label>
+<input id="en" type="text" placeholder="English name">
+
+<label>পিতার নাম (বাংলা)</label>
+<input id="father" type="text" placeholder="পিতার নাম">
+
+<label>মাতার নাম (বাংলা)</label>
+<input id="mother" type="text" placeholder="মাতার নাম">
+
+<div class="grid">
+<div>
+<label>জন্ম তারিখ</label>
+<input id="dob" type="text" placeholder="DD-MM-YYYY">
+</div>
+<div>
+<label>NID / জন্মনিবন্ধন নম্বর</label>
+<input id="number" type="text" inputmode="numeric" placeholder="নম্বর">
+</div>
+</div>
+
+<div class="warning" style="margin-top:14px">
+১৩ ডিজিটের NID পাওয়া গেলে জন্মসাল যুক্ত করার প্রস্তাব দেখানো হবে। জন্মতারিখ ও মূল ডকুমেন্ট মিলিয়ে যাচাই না করে নম্বর ব্যবহার করবেন না।
+</div>
+
+<button class="secondary" id="format" style="width:100%;margin-top:12px">১৩ ডিজিটের NID-তে জন্মসাল যোগ করুন</button>
+<button class="primary" id="copy">📋 সব তথ্য একসঙ্গে কপি করুন</button>
+</div>
+
+<div class="card">
+<h3>৩. OCR থেকে পাওয়া সম্পূর্ণ লেখা</h3>
+<textarea id="raw" placeholder="স্ক্যানের পর ডকুমেন্টের লেখা এখানে দেখা যাবে..."></textarea>
+<button class="secondary" id="copyRaw" style="width:100%;margin-top:10px">OCR-এর সম্পূর্ণ লেখা কপি করুন</button>
+</div>
+
+<div class="card">
+<h3>গুরুত্বপূর্ণ নির্দেশনা</h3>
+<div class="warning">
+• OCR ভুল পড়তে পারে। প্রতিটি তথ্য মূল ডকুমেন্টের সঙ্গে মিলিয়ে নিন।<br>
+• স্বামী/স্ত্রীর নামকে পিতার নাম হিসেবে ধরে নেওয়া হবে না।<br>
+• ১৩ ডিজিটের NID-তে জন্মসাল যোগের আগে জন্মতারিখ যাচাই করুন।<br>
+• সব তথ্য কপি করলে সেগুলো Tab দিয়ে আলাদা একটি ক্রমে কপি হবে; সরকারি ফর্মের আলাদা ঘরে নিজে বসাতে হবে।<br>
+• এই অ্যাপে তথ্য সংরক্ষণের জন্য কোনো ডেটাবেজ নেই। OCR ব্রাউজারেই চলে, তবে OCR লাইব্রেরি ও ভাষার ডেটা ইন্টারনেট থেকে লোড হয়।
+</div>
+</div>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let selectedImage = null;
+
+$('photo').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  selectedImage = file;
+  $('preview').src = URL.createObjectURL(file);
+  $('preview').style.display = 'block';
+  $('status').textContent = 'ছবি নির্বাচন করা হয়েছে। এখন স্ক্যান করুন।';
+});
+
+function clean(s){
+  return (s || '').replace(/\s+/g,' ').trim();
+}
+
+function findLine(text, labels){
+  const lines = text.split(/\n/).map(clean).filter(Boolean);
+  for(const line of lines){
+    for(const label of labels){
+      const pos = line.toLowerCase().indexOf(label.toLowerCase());
+      if(pos >= 0){
+        const value = clean(line.slice(pos + label.length).replace(/^[:：\- ]+/,''));
+        if(value.length > 1) return value;
+      }
+    }
+  }
+  return '';
+}
+
+function extract(text){
+  const normalized = text.replace(/\r/g,'\n');
+
+  const bn = findLine(normalized,['নাম (বাংলা)','নাম বাংলা','নাম:','নামঃ']);
+  const en = findLine(normalized,['Name','নাম (ইংরেজি)']);
+  const father = findLine(normalized,['পিতার নাম','পিতা:','পিতাঃ']);
+  const mother = findLine(normalized,['মাতার নাম','মাতা:','মাতাঃ']);
+
+  const dateMatch = normalized.match(
+    /(?:\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{4}|\d{4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2})/
+  );
+
+  const digits = normalized.match(/(?:\d[\d\s-]{8,20}\d)/g) || [];
+  const number = digits.map(x=>x.replace(/\D/g,''))
+    .find(x=>[10,13,17].includes(x.length)) || '';
+
+  if(bn) $('bn').value = bn;
+  if(en) $('en').value = en;
+  if(father) $('father').value = father;
+  if(mother) $('mother').value = mother;
+  if(dateMatch) $('dob').value = dateMatch[0];
+  if(number) $('number').value = number;
+}
+
+$('scan').addEventListener('click', async()=>{
+  if(!selectedImage){
+    $('status').textContent = 'আগে একটি ছবি নির্বাচন করুন।';
+    return;
+  }
+
+  if(!window.Tesseract){
+    $('status').textContent = 'OCR চালু হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।';
+    return;
+  }
+
+  $('scan').disabled = true;
+  $('status').textContent = 'ছবি পড়া হচ্ছে। অপেক্ষা করুন...';
+
+  try{
+    const result = await Tesseract.recognize(
+      selectedImage,
+      'ben+eng',
+      {
+        logger:m=>{
+          if(m.status){
+            $('status').textContent =
+              m.status + (m.progress ? ' — '+Math.round(m.progress*100)+'%' : '');
+          }
+        }
+      }
+    );
+
+    const text = result.data.text || '';
+    $('raw').value = text;
+    extract(text);
+    $('status').textContent = 'স্ক্যান সম্পন্ন। এবার প্রতিটি তথ্য যাচাই ও সংশোধন করুন।';
+
+  }catch(err){
+    $('status').textContent = 'স্ক্যান হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+  }finally{
+    $('scan').disabled = false;
+  }
+});
+
+$('format').addEventListener('click',()=>{
+  const n = $('number').value.replace(/\D/g,'');
+  const dob = $('dob').value;
+  const yearMatch = dob.match(/(?:19|20)\d{2}/);
+
+  if(n.length !== 13){
+    alert('এখানে ঠিক ১৩ ডিজিটের NID থাকতে হবে।');
+    return;
+  }
+
+  if(!yearMatch){
+    alert('জন্মতারিখ থেকে জন্মসাল পাওয়া যায়নি। আগে জন্মতারিখ যাচাই করুন।');
+    return;
+  }
+
+  $('number').value = yearMatch[0] + n;
+  alert('জন্মসাল যুক্ত হয়েছে। মূল ডকুমেন্টের সঙ্গে মিলিয়ে যাচাই করুন।');
+});
+
+$('copy').addEventListener('click',async()=>{
+  const values = ['bn','en','father','mother','dob','number']
+    .map(id=>$(id).value.trim());
+
+  const text = values.join('\t');
+
+  try{
+    await navigator.clipboard.writeText(text);
+    alert('সব তথ্য কপি হয়েছে। মনে রাখবেন, এগুলো Tab দিয়ে আলাদা করা একটি ক্রম।');
+  }catch(e){
+    $('raw').value = text;
+    $('raw').select();
+    alert('নিচের লেখা সিলেক্ট করে Copy করুন।');
+  }
+});
+
+$('copyRaw').addEventListener('click',async()=>{
+  try{
+    await navigator.clipboard.writeText($('raw').value);
+    alert('OCR-এর সম্পূর্ণ লেখা কপি হয়েছে।');
+  }catch(e){
+    $('raw').select();
+    alert('লেখা সিলেক্ট করে Copy করুন।');
+  }
+});
+</script>
+</body>
+</html>
+
